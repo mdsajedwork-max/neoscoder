@@ -1,0 +1,808 @@
+"use client";
+import React, { useRef, useState, useEffect } from "react";
+import HeroSection from "@/components/sections/HeroSection";
+import WhoWeAreSection from "@/components/sections/WhoWeAreSection";
+import WhatWeDoSection from "@/components/sections/WhatWeDoSection";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Globe from "@/components/Globe";
+import { PipesBackground } from "@/components/Pipes";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+export default function Home() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev === 0 ? 1 : 0));
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
+  // Synchronize the global header with the active slide specifically during the HR Platform section
+  useEffect(() => {
+    const hrSlide = document.querySelector(".hr-platform-slide");
+    if (!hrSlide) return;
+
+    // Check if the HR slide is currently on-screen (translation is near 0)
+    const transform = window.getComputedStyle(hrSlide).transform;
+    if (transform !== "none") {
+      try {
+        const matrix = new DOMMatrixReadOnly(transform);
+        if (Math.abs(matrix.m41) < 50) {
+          const navElements = document.querySelectorAll(
+            ".header-nav, .header-support-btn, .sidebar-content",
+          );
+          const lightLogo = document.querySelector(
+            ".header-light-logo",
+          ) as HTMLElement;
+          const darkLogo = document.querySelector(
+            ".header-dark-logo",
+          ) as HTMLElement;
+
+          navElements.forEach((el) => {
+            (el as HTMLElement).style.transition = "filter 1.5s ease";
+            (el as HTMLElement).style.filter =
+              activeSlide === 0 ? "invert(1)" : "invert(0)";
+          });
+
+          if (lightLogo) {
+            lightLogo.style.transition = "opacity 1.5s ease";
+            lightLogo.style.opacity = activeSlide === 0 ? "0" : "1";
+          }
+          if (darkLogo) {
+            darkLogo.style.transition = "opacity 1.5s ease";
+            darkLogo.style.opacity = activeSlide === 0 ? "1" : "0";
+          }
+        }
+      } catch {
+        // Ignore DOMMatrix errors on old browsers
+      }
+    }
+  }, [activeSlide]);
+
+  useGSAP(
+    () => {
+      let mm = gsap.matchMedia(containerRef);
+
+      mm.add(
+        {
+          isMobile: "(max-width: 767px)",
+          isDesktop: "(min-width: 768px)",
+        },
+        (context) => {
+          const { isMobile } = context.conditions as { isMobile: boolean };
+
+          // ── 1. INITIAL STATE ─────────────────────────────────────────────────
+          gsap.set(".hero-logo-part", { opacity: 1, y: 0 }); // Wrappers are neutral
+          gsap.set(".coder-text", { opacity: 0, y: 250 });
+          gsap.set(".neos-text", { opacity: 0, y: 300 });
+          gsap.set(".tagline-text", { opacity: 0, y: 350 });
+          gsap.set(".globe-container", {
+            opacity: 0,
+            y: 250,
+            scale: isMobile ? 0.5 : 1,
+            transformOrigin: "center bottom",
+          });
+
+          gsap.set(".scroll-indicator", { opacity: 0, y: 20 });
+          gsap.set(".who-we-are", { opacity: 0, y: 80 });
+          gsap.set(".stats-container", { opacity: 0, y: 80 });
+          gsap.set(".what-we-do", { opacity: 0, y: 80 });
+
+          // Pipes slide in from corners
+          gsap.set(".pipe-top-left", {
+            opacity: 0,
+            y: -400,
+            x: -200,
+            rotation: 0,
+          });
+          gsap.set(".pipe-bottom-right", {
+            opacity: 0,
+            y: 400,
+            x: 200,
+            rotation: 0,
+          });
+
+          // ── 2. SMOOTH INTRO TRANSITION ─────────────────────────────────────────────
+          const tl = gsap.timeline({ delay: 0.3 });
+
+          tl.to(
+            ".pipe-top-left",
+            {
+              y: 0,
+              x: 0,
+              opacity: 1,
+              duration: 2.0,
+              ease: "power3.out",
+            },
+            0,
+          )
+            .to(
+              ".pipe-bottom-right",
+              {
+                y: 0,
+                x: 0,
+                opacity: 1,
+                duration: 2.0,
+                ease: "power3.out",
+              },
+              0,
+            )
+            .to(
+              ".coder-text",
+              {
+                y: 0,
+                opacity: 1,
+                duration: 1.5,
+                ease: "power3.out",
+              },
+              0.2,
+            )
+            .to(
+              ".globe-container",
+              {
+                y: 0,
+                opacity: 1,
+                duration: 1.5,
+                ease: "power3.out",
+              },
+              0.4,
+            )
+            .to(
+              ".neos-text",
+              {
+                y: 0,
+                opacity: 1,
+                duration: 1.5,
+                ease: "power3.out",
+              },
+              0.6,
+            )
+            .to(
+              ".tagline-text",
+              {
+                y: 0,
+                opacity: 1,
+                duration: 1.5,
+                ease: "power3.out",
+              },
+              0.8,
+            )
+            .to(
+              ".scroll-indicator",
+              {
+                y: 0,
+                opacity: 1,
+                duration: 1,
+                ease: "power2.out",
+              },
+              1.2,
+            );
+
+          // ── 3. SCROLL-PINNED TRANSITION ───────────────────────────────────────
+          const scrollTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: "top top",
+              end: "+=350%",
+              pin: true,
+              scrub: 1.2,
+            },
+          });
+
+          scrollTl
+            // Slide all hero logo elements (NEOS, CODER, Tagline) upward & fade out
+            .fromTo(
+              ".hero-logo-part",
+              { y: 0, opacity: 1 },
+              { y: -120, opacity: 0, duration: 1 },
+              0,
+            )
+
+            // Slide and fade out pipes
+            .fromTo(
+              ".pipe-top-left",
+              { opacity: 1, y: 0, x: 0 },
+              { opacity: 0, y: -400, x: -200, duration: 1 },
+              0,
+            )
+            .fromTo(
+              ".pipe-bottom-right",
+              { opacity: 1, y: 0, x: 0 },
+              { opacity: 0, y: 400, x: 200, duration: 1 },
+              0,
+            )
+
+            // "Who we are..." rises from below
+            .fromTo(
+              ".who-we-are",
+              { y: 100, opacity: 0 },
+              { y: 0, opacity: 1, duration: 1, ease: "power2.out" },
+              0.3,
+            )
+
+            // Stats rise slightly after
+            .fromTo(
+              ".stats-container",
+              { y: 100, opacity: 0 },
+              { y: 0, opacity: 1, duration: 1, ease: "power2.out" },
+              0.55,
+            )
+
+            // Scroll indicator fades out
+            .fromTo(
+              ".scroll-indicator",
+              { y: 0, opacity: 1 },
+              { y: 20, opacity: 0, duration: 0.5 },
+              0,
+            )
+
+            // Globe smoothly rounds and goes to the corner
+            .fromTo(
+              ".globe-container",
+              { x: 0 },
+              { x: isMobile ? "35vw" : "45vw", duration: 1, ease: "sine.in" },
+              0,
+            )
+            .fromTo(
+              ".globe-container",
+              { y: 0, scale: isMobile ? 0.5 : 1 },
+              {
+                y: isMobile ? "-100vh" : "-130vh",
+                scale: isMobile ? 0.6 : 1.3,
+                duration: 1,
+                ease: "sine.out",
+              },
+              0,
+            );
+
+          // ---- PHASE 2: Who We Are -> What We Do ----
+          const phase2Start = 2.5;
+
+          scrollTl
+            // Fade out Who We Are and Stats
+            .to(
+              ".who-we-are",
+              { y: -50, opacity: 0, duration: 1, ease: "power2.in" },
+              phase2Start,
+            )
+            .to(
+              ".stats-container",
+              { y: -50, opacity: 0, duration: 1, ease: "power2.in" },
+              phase2Start,
+            )
+
+            // Move Globe from Top-Right to Middle-Right
+            .to(
+              ".globe-container",
+              {
+                y: isMobile ? "-70vh" : "-70vh", // -80vh pushes the globe up from the bottom so it vertically centers
+                x: isMobile ? "35vw" : "45vw", // Push right to align the orbital rings exactly as the design
+                scale: isMobile ? 0.55 : 1.0, // Reduced scale to make globe smaller
+                duration: 1.5,
+                ease: "power2.inOut",
+              },
+              phase2Start,
+            )
+
+            // Hide orbitals and logos
+            .to(
+              ".static-orbitals",
+              { opacity: 0, duration: 1.5, ease: "power2.inOut" },
+              phase2Start,
+            )
+            .to(
+              ".orbiting-logos",
+              { opacity: 0, duration: 1.5, ease: "power2.inOut" },
+              phase2Start,
+            )
+
+            // Shrink the shock ring so it hugs the globe even closer
+            .to(
+              ".shock-ring",
+              {
+                attr: { r: 360 },
+                duration: 1.5,
+                ease: "power2.inOut",
+              },
+              phase2Start,
+            )
+
+            // Change Globe background color and fade in world map
+            .to(
+              ".world-map-texture",
+              {
+                opacity: 1,
+                duration: 1.5,
+                ease: "power2.inOut",
+              },
+              phase2Start,
+            )
+            .to(
+              ".globe-sphere",
+              {
+                background:
+                  "radial-gradient(circle at 50% 25%, #182848 0%, #101935 45%, #050a18 100%)",
+                duration: 1.5,
+                ease: "power2.inOut",
+              },
+              phase2Start,
+            )
+
+            // Fade in What We Do
+            .fromTo(
+              ".what-we-do",
+              { y: 100, opacity: 0 },
+              { y: 0, opacity: 1, duration: 1, ease: "power2.out" },
+              phase2Start + 1,
+            );
+          const phase3Start = 5.0;
+          scrollTl
+            // Fade out What We Do
+            .to(
+              ".what-we-do",
+              { y: -50, opacity: 0, duration: 1, ease: "power2.in" },
+              phase3Start,
+            )
+
+            // Keep global vector frame but invert it for light mode
+            .to(
+              ".global-vector-frame",
+              {
+                filter: "invert(1) hue-rotate(180deg)",
+                mixBlendMode: "multiply",
+                opacity: 0.6,
+                duration: 1,
+              },
+              phase3Start,
+            )
+
+            // Header transition (crossfade logos, invert text and button mid-slide)
+            .to(
+              document.querySelector(".header-light-logo"),
+              { opacity: 0, duration: 0.5 },
+              phase3Start + 1.5,
+            )
+            .to(
+              document.querySelector(".header-dark-logo"),
+              { opacity: 1, duration: 0.5 },
+              phase3Start + 1.5,
+            )
+            .to(
+              document.querySelectorAll(".header-nav, .header-support-btn"),
+              { filter: "invert(1)", duration: 1 },
+              phase3Start + 1.5,
+            )
+
+            // Sidebar transition (delayed until slide is almost complete)
+            .to(
+              document.querySelector(".sidebar-light-bg"),
+              { opacity: 1, duration: 0.5 },
+              phase3Start + 2.2,
+            )
+            .to(
+              document.querySelector(".sidebar-content"),
+              { filter: "invert(1)", duration: 0.5 },
+              phase3Start + 2.2,
+            )
+            .to(
+              document.querySelector("#main-sidebar"),
+              { borderRightColor: "transparent", duration: 0.5 },
+              phase3Start + 2.2,
+            )
+
+            // The globe moves from right to left and exits the screen
+            .to(
+              ".globe-container",
+              {
+                x: isMobile ? "-150vw" : "-100vw",
+                duration: 2.5,
+                ease: "power2.inOut",
+              },
+              phase3Start,
+            )
+            // Map texture rotates/moves right to left
+            .to(
+              ".world-map-texture",
+              {
+                xPercent: -50,
+                duration: 2.5,
+                ease: "power1.inOut",
+              },
+              phase3Start,
+            )
+
+            // Enable pointer events on the slide container early so it works when it arrives
+            .set(".skybook-slide", { pointerEvents: "auto" }, phase3Start);
+
+      // Slide the entire SkyBook section in from the right simultaneously
+      .to('.skybook-slide', {
+           x: '0vw',
+           duration: 2.5,
+           ease: 'power2.inOut'
+        }, phase3Start)
+        
+        // Internal staggering for content to feel dynamic as it arrives
+        .fromTo('.skybook-laptop', 
+           { x: 50, opacity: 0 },
+           { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' },
+           phase3Start + 1.0
+        )
+        .fromTo('.skybook-title',
+           { x: 50, opacity: 0 },
+           { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' },
+           phase3Start + 1.2
+        )
+        .fromTo('.skybook-text',
+           { x: 50, opacity: 0 },
+           { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' },
+           phase3Start + 1.4
+        )
+        .fromTo('.skybook-buttons',
+           { x: 50, opacity: 0 },
+           { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' },
+           phase3Start + 1.6
+        )
+        
+        // Slide up the sky vector softly
+        .fromTo('.sky-vector',
+           { y: '50%', opacity: 0 },
+           { y: '0%', opacity: 1, duration: 1.5, ease: 'power2.out' },
+           phase3Start + 1.0
+        );
+      // ---- PHASE 4: SkyBook Pro -> Accessories ----
+      const phase4Start = 8.0;
+      scrollTl
+        // Slide out SkyBook Pro to the left
+        .to('.skybook-slide', { x: '-100vw', duration: 2.5, ease: 'power2.inOut' }, phase4Start)
+        
+        // Sidebar transition (fade in yellow background)
+        .to(document.querySelector('.sidebar-yellow-bg'), { opacity: 1, duration: 1 }, phase4Start + 1.5)
+        
+        // Enable pointer events
+        .set('.accessories-slide', { pointerEvents: 'auto' }, phase4Start)
+        .to('.accessories-slide', { x: 0, duration: 2.5, ease: 'power2.inOut' }, phase4Start);
+        // Slide Accessories in from right
+        .to('.accessories-slide', { x: '0vw', duration: 2.5, ease: 'power2.inOut' }, phase4Start)
+        
+        // Stagger in the elements
+        .fromTo('.acc-title', { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' }, phase4Start + 1.0)
+        .fromTo('.acc-keyboard', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 1.5, ease: 'power3.out' }, phase4Start + 1.2)
+        .fromTo('.acc-headphone', { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.5, ease: 'back.out(1.2)' }, phase4Start + 1.0)
+        .fromTo('.acc-text', { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' }, phase4Start + 1.4)
+        .fromTo('.acc-buttons', { x: 50, opacity: 0 }, { x: 0, opacity: 1, duration: 1.5, ease: 'power3.out' }, phase4Start + 1.6);
+      // ---- PHASE 5: Accessories -> V Card ----
+      const phase5Start = 11.0;
+
+        scrollTl
+        // Slide out Accessories to the left
+        .to('.accessories-slide', { x: '-100vw', duration: 2.5, ease: 'power2.inOut' }, phase5Start)
+        
+        // Revert header to light mode (white text/logo)
+        .to(document.querySelector('.header-light-logo'), { opacity: 1, duration: 0.5 }, phase5Start + 1.5)
+        .to(document.querySelector('.header-dark-logo'), { opacity: 0, duration: 0.5 }, phase5Start + 1.5)
+        .to(document.querySelectorAll('.header-nav, .header-support-btn'), { filter: 'invert(0)', duration: 1 }, phase5Start + 1.5)
+        
+        // Revert global sideframe to white for dark theme
+        .to('.global-vector-frame', { clearProps: 'filter,mixBlendMode', opacity: 1, duration: 1 }, phase5Start + 1.5)
+        
+        // Sidebar transition (fade out yellow & light backgrounds to reveal dark default)
+        .to(document.querySelector('.sidebar-yellow-bg'), { opacity: 0, duration: 1 }, phase5Start + 1.5)
+        .to(document.querySelector('.sidebar-light-bg'), { opacity: 0, duration: 1 }, phase5Start + 1.5)
+        // Revert sidebar content to white icons
+        .to(document.querySelector('.sidebar-content'), { filter: 'invert(0)', duration: 1 }, phase5Start + 1.5)
+        
+        // Enable pointer events
+        .set('.vcard-slide', { pointerEvents: 'auto' }, phase5Start)
+
+        // Slide V Card in from right
+        .to(['.vcard-slide', '.vcard-slide-foreground'], { x: '0vw', duration: 2.5, ease: 'power2.inOut' }, phase5Start)
+        
+        // vtext.svg fades in from top
+        .fromTo('.vcard-vtext', { y: '-50vh', opacity: 0 }, { y: '0vh', opacity: 1, duration: 2.5, ease: 'power3.out' }, phase5Start + 1.0)
+        // Neos V Card text fades in from bottom
+        .fromTo('.vcard-title', { y: '50vh', opacity: 0 }, { y: '0vh', opacity: 1, duration: 2.5, ease: 'power3.out' }, phase5Start + 1.2);
+    // ---- PHASE 6: V Card Content Details ----
+      const phase6Start = 14.0;
+scrollTl
+        // Scale down the Neos V Card text and move it up smoothly
+        .to('.vcard-title', { 
+           scale: 0.9, 
+           y: '-18vh', 
+           duration: 4, 
+           ease: 'power3.inOut' 
+        }, phase6Start)
+        // Change V Card color to orange (Water fill effect from bottom)
+        .to('.vcard-highlight', { 
+           backgroundPosition: '0% 100%', 
+           duration: 4, 
+           ease: 'power3.inOut' 
+        }, phase6Start)
+        
+        // Fade in paragraph and buttons slowly
+        .fromTo('.vcard-content', 
+           { y: 50, opacity: 0 },
+           { y: 0, opacity: 1, pointerEvents: 'auto', duration: 3.5, ease: 'power3.out' },
+           phase6Start + 1.0
+        )
+        
+        // Bring in CTO and User images from right/bottom gracefully
+        .fromTo('.vcard-cto', 
+           { x: '30vw', y: '30vh', rotation: 45, transformOrigin: 'bottom right' },
+           { x: '0vw', y: '0vh', rotation: 0, duration: 4, ease: 'power4.out' },
+           phase6Start + 0.5
+        )
+        .fromTo('.vcard-user',
+           { x: '30vw', y: '30vh', rotation: 45, transformOrigin: 'bottom right' },
+           { x: '0vw', y: '0vh', rotation: 0, duration: 4, ease: 'power4.out' },
+           phase6Start + 1.0
+        );
+              // ---- PHASE 7: HR Platform Slide In ----
+      const phase7Start = 19.0;
+      scrollTl
+        // Slide in HR Platform section from right
+        .to('.hr-platform-slide', { x: '0vw', duration: 2.5, ease: 'power2.inOut' }, phase7Start)
+        // Slide out V-Card foreground so it doesn't linger for Phase 8
+        .to('.vcard-slide-foreground', { x: '-100vw', duration: 2.5, ease: 'power2.inOut' }, phase7Start);
+        },
+      );
+    },
+    { scope: containerRef },
+  );
+
+  return (
+    <div
+      id="hero-scroll-container"
+      ref={containerRef}
+      className="relative w-full h-screen overflow-hidden bg-[#030514] font-sans"
+    >
+      {/* ── Starfield particles ────────────────────────────────────────── */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <div className="absolute top-[18%] left-[22%] w-1 h-1 bg-white rounded-full opacity-40 shadow-[0_0_8px_#fff]" />
+        <div className="absolute top-[42%] right-[28%] w-1.5 h-1.5 bg-blue-300 rounded-full opacity-60 shadow-[0_0_12px_#93c5fd]" />
+        <div className="absolute bottom-[32%] left-[38%] w-1 h-1 bg-white rounded-full opacity-25 shadow-[0_0_8px_#fff]" />
+        <div className="absolute top-[65%] right-[18%] w-0.5 h-0.5 bg-blue-400 rounded-full opacity-50" />
+        <div className="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[80vw] h-[80vw] max-w-[800px] max-h-[800px] bg-blue-900/20 rounded-full blur-[120px] pointer-events-none" />
+
+        {/* Top right ambient glow */}
+        <div className="absolute top-[-15%] right-[-10%] w-[50vw] h-[50vw] max-w-[600px] max-h-[600px] bg-blue-600/20 rounded-full blur-[130px] pointer-events-none z-0" />
+      </div>
+
+      {/* ── Background Grid ─────────────────────────────────────────────── */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        {/* Pipes – behind text */}
+        <div className="pipes-wrapper absolute inset-0">
+          <PipesBackground />
+        </div>
+
+        {/* ── HERO TEXT: CODER (Behind Globe Orbitals) ──────────── */}
+        <div className="hero-logo-part absolute top-0 bottom-0 right-0 left-16 md:left-20 z-[-9999] flex flex-col items-center justify-center pointer-events-none select-none">
+          <div className="relative w-full px-6 md:px-0 md:w-[60vw] max-w-[720px] flex items-center justify-center">
+            {/* CODER using mask-image to perfectly map the gradient over the SVG shape */}
+            <div
+              className="coder-text w-full"
+              style={{
+                aspectRatio: "721/470",
+                background:
+                  "linear-gradient(180deg, rgba(250, 250, 250, 1) 100%, rgba(255,255,255,0.02) 100%)",
+                WebkitMaskImage: "url(/logo.svg)",
+                WebkitMaskSize: "100% 100%",
+                WebkitMaskRepeat: "no-repeat",
+                maskImage: "url(/logo.svg)",
+                maskSize: "100% 100%",
+                maskRepeat: "no-repeat",
+                clipPath: "inset(45% 0 0 0)",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Globe (z-20 so it overlaps background pipes but is behind the logo) */}
+        <div className="globe-container absolute bottom-0 top-0 right-0 left-16 md:left-20 pointer-events-none z-20">
+          <Globe />
+        </div>
+
+        {/* ── HERO TEXT: NEOS & Tagline (In front of Globe) ──────────── */}
+        <div className="hero-logo-part absolute top-0 bottom-0 right-0 left-16 md:left-20 z-30 flex flex-col items-center justify-center pointer-events-none select-none">
+          <div className="relative w-full px-6 md:px-0 md:w-[60vw] max-w-[720px] h-auto flex items-center justify-center">
+            {/* NEOS using logo.svg directly (clipped to top half) */}
+            <img
+              src="/logo.svg"
+              alt="NEOS Logo"
+              className="neos-text w-full h-auto drop-shadow-xl"
+              style={{ clipPath: "inset(0 0 55% 0)" }}
+            />
+
+            {/* Tagline perfectly centered in the gap based on SVG viewBox coordinates */}
+            <p
+              className="tagline-text absolute font-sans font-medium tracking-[0.2em] text-white/70 whitespace-nowrap"
+              style={{
+                fontSize: "clamp(10px, 2vw, 24px)",
+                top: "54.4%",
+                transform: "translateY(-50%)",
+              }}
+            >
+              Affordable Innovation and Beyond
+            </p>
+          </div>
+        </div>
+
+        {/* ── SCROLL INDICATOR ─────────────────────────────────────────── */}
+        <div
+          className="scroll-indicator absolute bottom-8 left-[calc(50%+2rem)] md:left-[calc(50%+2.5rem)] -translate-x-1/2 z-40 flex flex-col items-center justify-center pointer-events-auto cursor-pointer"
+          onClick={() => {
+            window.scrollBy({
+              top: window.innerHeight * 0.8,
+              behavior: "smooth",
+            });
+          }}
+        >
+          <span className="text-white/50 text-xs tracking-widest uppercase mb-2 font-medium">
+            Scroll
+          </span>
+          <div className="w-[30px] h-[50px] rounded-full border-2 border-white/20 flex justify-center p-1 relative">
+            <div className="w-1.5 h-2.5 bg-white/80 rounded-full animate-bounce mt-1" />
+          </div>
+        </div>
+
+        {/* ── WHO WE ARE + STATS (hidden until scroll) ──────────────── */}
+        <div className="absolute inset-0 z-30 flex flex-col justify-center pl-[calc(4rem+5vw)] md:pl-[8vw] pr-[5vw] md:pr-[8vw] pointer-events-none">
+          {/* Left-aligned heading per reference */}
+          <div className="who-we-are">
+            <h2
+              className="font-sans font-black leading-[1.05]"
+              style={{ fontSize: "clamp(40px, 7vw, 110px)", color: "#ffffff" }}
+            >
+              Who we
+              <br />
+              are...
+            </h2>
+            <p
+              className="text-white/60 mt-2 md:mt-4 max-w-[520px] leading-relaxed"
+              style={{ fontSize: "clamp(13px, 1.3vw, 19px)" }}
+            >
+              We are a UI/UX development hub focused on user-friendly solutions.
+              We emphasize collaboration and innovation, ensuring our
+              applications are functional and engaging.
+            </p>
+          </div>
+
+          {/* Stats with vertical dividers */}
+          <div className="stats-container flex flex-wrap md:flex-nowrap items-center mt-8 md:mt-12 gap-4 md:gap-0">
+            <div className="flex flex-col justify-center pr-4 md:pr-10 w-[40%] md:w-auto">
+              <span
+                className="font-sans font-black text-white"
+                style={{ fontSize: "clamp(32px, 6vw, 96px)", lineHeight: 1 }}
+              >
+                128
+              </span>
+              <span className="text-white/50 text-[10px] md:text-sm lg:text-base uppercase tracking-widest mt-1 md:mt-2">
+                Happy Clients
+              </span>
+            </div>
+
+            <img
+              src="/line.svg"
+              alt="Divider"
+              className="hidden md:block mx-4 md:mx-8 self-center"
+              style={{ height: "255px", width: "auto" }}
+            />
+
+            <div className="flex flex-col justify-center px-0 md:px-10 w-[40%] md:w-auto">
+              <span
+                className="font-sans font-black text-white"
+                style={{ fontSize: "clamp(32px, 6vw, 96px)", lineHeight: 1 }}
+              >
+                500
+              </span>
+              <span className="text-white/50 text-[10px] md:text-sm lg:text-base uppercase tracking-widest mt-1 md:mt-2">
+                Live Projects
+              </span>
+            </div>
+
+            <img
+              src="/line.svg"
+              alt="Divider"
+              className="hidden md:block mx-4 md:mx-8 self-center"
+              style={{ height: "255px", width: "auto" }}
+            />
+
+            <div className="flex flex-col justify-center pl-0 md:pl-10 w-[100%] md:w-auto mt-2 md:mt-0">
+              <span
+                className="font-sans font-black text-white"
+                style={{ fontSize: "clamp(32px, 6vw, 96px)", lineHeight: 1 }}
+              >
+                72+
+              </span>
+              <span className="text-white/50 text-[10px] md:text-sm lg:text-base uppercase tracking-widest mt-1 md:mt-2">
+                Experienced Employee
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── WHAT WE DO (Hidden until section 2 scroll) ──────────────── */}
+        <div className="what-we-do absolute inset-0 z-30 flex flex-col justify-center pl-[calc(4rem+5vw)] md:pl-[8vw] pr-[5vw] md:pr-[40vw] pointer-events-none">
+          <div className="w-full">
+            <h2
+              className="font-sans font-black leading-[1.05]"
+              style={{ fontSize: "clamp(40px, 7vw, 110px)", color: "#ffffff" }}
+            >
+              What we do...
+            </h2>
+            <p
+              className="text-white/80 mt-4 md:mt-8 max-w-[600px] leading-relaxed"
+              style={{ fontSize: "clamp(14px, 1.3vw, 19px)" }}
+            >
+              Our vision is to foster a collaborative environment where
+              creativity thrives and innovation flourishes. We aim to empower
+              our team to work together seamlessly, driving impactful solutions
+              that enhance the lives of our customers.
+            </p>
+
+            {/* Grid of services */}
+            <div className="mt-12 md:mt-20 flex flex-col items-center relative max-w-[750px]">
+              {/* Top Row */}
+              <div className="flex justify-between items-center w-full relative z-10 px-2 md:px-10">
+                <span className="font-medium text-lg md:text-3xl tracking-wide">
+                  Ideation
+                </span>
+                <img
+                  src="/line.svg"
+                  alt="Divider"
+                  className="h-[60px] md:h-[90px] w-[12px] object-cover"
+                />
+                <span className="font-medium text-lg md:text-3xl tracking-wide">
+                  Validation
+                </span>
+                <img
+                  src="/line.svg"
+                  alt="Divider"
+                  className="h-[60px] md:h-[90px] w-[12px] object-cover"
+                />
+                <span className="font-medium text-lg md:text-3xl tracking-wide">
+                  Prototyping
+                </span>
+              </div>
+
+              {/* Horizontal SVG Divider */}
+              <div className="w-[115%] flex items-center justify-center z-0 py-2 md:py-4">
+                <img
+                  src="/line_h.svg"
+                  alt="Divider"
+                  className="w-full h-[12px] object-fill"
+                />
+              </div>
+
+              {/* Bottom Row */}
+              <div className="flex justify-between items-center w-full relative z-10 px-2 md:px-10">
+                <span className="font-medium text-lg md:text-3xl tracking-wide">
+                  Development
+                </span>
+                <img
+                  src="/line.svg"
+                  alt="Divider"
+                  className="h-[60px] md:h-[90px] w-[12px] object-cover"
+                />
+                <span className="font-medium text-lg md:text-3xl tracking-wide">
+                  Launch
+                </span>
+                <img
+                  src="/line.svg"
+                  alt="Divider"
+                  className="h-[60px] md:h-[90px] w-[12px] object-cover"
+                />
+                <span className="font-medium text-lg md:text-3xl tracking-wide mr-[-100px]">
+                  Improvement
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
