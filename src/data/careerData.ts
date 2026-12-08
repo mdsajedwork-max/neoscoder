@@ -98,7 +98,7 @@ export const careerData = {
   // and confirms. Title and rules are placeholders agreed in planning -- confirm with HR.
   industryVisit: {
     eyebrow: "FOR UNIVERSITIES & FACULTY",
-    title: "COME SEE HOW WE WORK",
+    title: "INDUSTRY VISIT // LIVE ACCESS",
     description: "Bring your students to see real production lines, plants and software teams at work.",
     areas: [
       {
